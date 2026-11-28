@@ -104,16 +104,20 @@ Profitshare redirect lands on the same eMAG product ID.
 - Multiple independently mapped retailer links are supported per wine.
 - No AI or historical price is used as a current observation.
 
-Schedule: `/api/cron/price-refresh` every six hours, protected by
-`Authorization: Bearer $CRON_SECRET`. `maxDuration = 60`. The 14-target batch
-means the 80 identity-recoverable offers are revisited well inside a 24-hour cycle while
-each request stays short.
+Schedule: `/api/cron/price-refresh` is called hourly on Sundays, protected by
+`Authorization: Bearer $CRON_SECRET`. A UTC date guard allows actual price
+checks only on alternating Sundays, starting 29 November 2026, exactly 14 days
+apart. Off-week invocations exit before making a Turso request. During an active
+Sunday the job processes six offers per batch with `maxDuration = 300` and no
+network retries, then uses the persisted cursor to resume with the next six.
+When the cursor returns to zero after a successful catalog pass, the remaining
+hourly slots skip further refreshes that day. This provides up to 144 targets
+per maintenance day, enough for the roughly 80 identity-recoverable offers
+documented in the initial pricing audit.
 
-Approximate operating cost for 80 recoverable offers: two requests per offer per
-cycle, about 160 eMAG/Profitshare requests per full cycle. The four daily runs
-use 120 invocations/month. At 14 targets per batch with 800 ms spacing, a batch
-is well inside the 60 second Vercel limit. There is no paid retailer API in this
-release.
+For 80 recoverable offers, a complete fortnightly pass means about 160
+eMAG/Profitshare requests (two per offer) plus the necessary Turso reads and
+updates. There is no paid retailer API in this release.
 
 ## Admin
 

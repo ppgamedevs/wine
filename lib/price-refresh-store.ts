@@ -55,6 +55,18 @@ function sameProduct(finalUrl: string, expectedId: string): boolean {
 }
 
 export class DbPriceRefreshStore implements PriceRefreshStore {
+  async getScheduleState(): Promise<{ cursor: number; lastSuccessAt: string | null }> {
+    const [state] = await db
+      .select({
+        cursor: priceRefreshState.cursor,
+        lastSuccessAt: priceRefreshState.lastSuccessAt,
+      })
+      .from(priceRefreshState)
+      .where(eq(priceRefreshState.key, STATE_KEY))
+      .limit(1);
+    return { cursor: state?.cursor ?? 0, lastSuccessAt: state?.lastSuccessAt ?? null };
+  }
+
   async acquireLock(token: string, ttlMs: number): Promise<boolean> {
     const now = new Date();
     const expires = new Date(now.getTime() + ttlMs).toISOString();
